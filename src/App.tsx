@@ -1,106 +1,139 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { Icon, Logo } from "./components/Icon";
+import { Toast, type Tone, type ToastState } from "./components/ui";
+import { cx } from "./lib/cx";
+import { useSettings, useTheme } from "./lib/hooks";
+import type { SavedSearch, Theme } from "./lib/types";
+import { AutoCleanView } from "./views/AutoCleanView";
+import { CleanView } from "./views/CleanView";
+import { DevicesView } from "./views/DevicesView";
+
+type Tab = "clean" | "auto" | "devices";
+
+const THEMES: { value: Theme; label: string; icon: "monitor" | "sun" | "moon" }[] = [
+  { value: "system", label: "System theme", icon: "monitor" },
+  { value: "light", label: "Light theme", icon: "sun" },
+  { value: "dark", label: "Dark theme", icon: "moon" },
+];
 
 export default function App() {
-  const [keyword, setKeyword] = useState<string>("");
-  const [searchStatus, setSearchStatus] = useState<string>("");
-  const [deleteStatus, setDeleteStatus] = useState<string>("");
-  const [matchCount, setMatchCount] = useState<number | null>(null);
-  const [matches, setMatches] = useState<chrome.history.HistoryItem[]>([]);
+  const [settings, update] = useSettings();
+  const [tab, setTab] = useState<Tab>("clean");
+  const [toast, setToast] = useState<ToastState | null>(null);
+  // Changing the key remounts the search tab with a pre-filled query.
+  const [search, setSearch] = useState<{ key: number; value?: SavedSearch }>({ key: 0 });
+  useTheme(settings?.theme);
 
-  const handleSearch = () => {
-    if (!keyword.trim()) {
-      alert("Enter a keyword first.");
-      return;
-    }
+  const notify = useCallback((message: string, tone: Tone = "success") => {
+    setToast({ id: Date.now(), message, tone });
+  }, []);
 
-    const fourYearsAgo = Date.now() - 4 * 365 * 24 * 60 * 60 * 1000;
-    console.log("🕵️ Searching for keyword:", keyword);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3000);
+    return () => clearTimeout(timer);
+  }, [toast]);
 
-    chrome.history.search(
-      { text: keyword, maxResults: 10000, startTime: fourYearsAgo },
-      (items: chrome.history.HistoryItem[]) => {
-        console.log("📦 Total items returned from search():", items.length);
-        console.log("=== Raw items returned ===");
-        console.log(items);
+  const findInHistory = useCallback((host: string) => {
+    setSearch((prev) => ({ key: prev.key + 1, value: { query: host, mode: "domain" } }));
+    setTab("clean");
+  }, []);
 
-        const filtered = items.filter(
-          (item) =>
-            item.title?.toLowerCase().includes(keyword.toLowerCase()) ||
-            item.url?.toLowerCase().includes(keyword.toLowerCase())
-        );
-
-        console.log("🔍 Matching items to be deleted:", filtered.length);
-        console.log(filtered);
-
-        setMatches(filtered);
-        setMatchCount(filtered.length);
-        setSearchStatus(`Found ${filtered.length} matching history item(s).`);
-        setDeleteStatus(""); // Clear old delete message
-      }
-    );
-  };
-
-  const handleDelete = () => {
-    console.log("🧨 Starting deletion...");
-
-    const count = matches.length;
-
-    matches.forEach((item) => {
-      if (item.url) {
-        console.log("⏳ Deleting:", item.url);
-        chrome.history.deleteUrl({ url: item.url }, () => {
-          console.log(`✅ Deleted: ${item.url}`);
-        });
-      } else {
-        console.warn("⚠️ Skipped item with no URL:", item);
-      }
-    });
-
-    setDeleteStatus(`✅ Deleted ${count} item(s) from history.`);
-    setSearchStatus(""); // Clear old search message
-    setMatchCount(null);
-    setMatches([]);
-    setKeyword("");
-  };
+  const themeIndex = THEMES.findIndex((t) => t.value === (settings?.theme ?? "system"));
+  const theme = THEMES[themeIndex];
+  const nextTheme = THEMES[(themeIndex + 1) % THEMES.length];
+  const activeRules = settings?.autoCleanEnabled ? settings.rules.filter((r) => r.enabled).length : 0;
 
   return (
-    <div className="w-80 p-4 bg-white text-center font-sans">
-      <h1 className="text-xl font-bold mb-2">🧹 History Cleaner</h1>
-
-      <input
-        className="w-full px-3 py-2 border border-gray-300 rounded mb-3 text-sm"
-        placeholder="Enter keyword..."
-        value={keyword}
-        onChange={(e) => setKeyword(e.target.value)}
-      />
-
-      <button
-        className="w-full bg-blue-500 text-white py-2 rounded hover:bg-blue-600 transition"
-        onClick={handleSearch}
-      >
-        Search History
-      </button>
-
-      {(searchStatus || deleteStatus) && (
-        <div className="mt-4">
-          {/* Show search OR delete status */}
-          {searchStatus && (
-            <p className="text-sm text-gray-700">{searchStatus}</p>
-          )}
-          {deleteStatus && (
-            <p className="text-sm text-green-700">{deleteStatus}</p>
-          )}
-
-          {matchCount !== null && matchCount > 0 && (
-            <button
-              className="mt-2 w-full bg-red-500 text-white py-2 rounded hover:bg-red-600 transition"
-              onClick={handleDelete}
-            >
-              ✅ Confirm Delete
-            </button>
-          )}
+    <div className="flex h-full flex-col">
+      <header className="border-b border-line px-4">
+        <div className="flex items-center gap-2 pt-3 pb-1.5">
+          <Logo className="size-5 shrink-0" />
+          <h1 className="flex-1 text-sm font-semibold">History Cleaner</h1>
+          <button
+            type="button"
+            onClick={() => update({ theme: nextTheme.value })}
+            aria-label={`${theme.label}. Switch to ${nextTheme.label.toLowerCase()}`}
+            title={theme.label}
+            className="icon-btn -mr-1.5"
+          >
+            <Icon name={theme.icon} className="size-4" />
+          </button>
         </div>
-      )}
+        <nav className="flex gap-5" role="tablist" aria-label="Sections">
+          <TabButton active={tab === "clean"} onClick={() => setTab("clean")} id="clean">
+            Find & delete
+          </TabButton>
+          <TabButton active={tab === "auto"} onClick={() => setTab("auto")} id="auto">
+            Auto-clean
+            {activeRules > 0 && (
+              <span className="rounded bg-accent-soft px-1 text-[10px] leading-4 font-semibold text-accent tabular-nums">
+                {activeRules}
+              </span>
+            )}
+          </TabButton>
+          <TabButton active={tab === "devices"} onClick={() => setTab("devices")} id="devices">
+            Devices
+          </TabButton>
+        </nav>
+      </header>
+
+      <main className="relative min-h-0 flex-1">
+        {settings && (
+          <>
+            <div role="tabpanel" id="panel-clean" aria-labelledby="tab-clean" hidden={tab !== "clean"} className="h-full">
+              <CleanView
+                key={search.key}
+                initialSearch={search.value}
+                settings={settings}
+                update={update}
+                notify={notify}
+              />
+            </div>
+            {tab === "auto" && (
+              <div role="tabpanel" id="panel-auto" aria-labelledby="tab-auto" className="h-full">
+                <AutoCleanView settings={settings} update={update} notify={notify} />
+              </div>
+            )}
+            {tab === "devices" && (
+              <div role="tabpanel" id="panel-devices" aria-labelledby="tab-devices" className="h-full">
+                <DevicesView settings={settings} update={update} notify={notify} onFindInHistory={findInHistory} />
+              </div>
+            )}
+          </>
+        )}
+      </main>
+
+      <Toast toast={toast} />
     </div>
+  );
+}
+
+function TabButton({
+  active,
+  onClick,
+  id,
+  children,
+}: {
+  active: boolean;
+  onClick: () => void;
+  id: string;
+  children: ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      id={`tab-${id}`}
+      aria-selected={active}
+      aria-controls={`panel-${id}`}
+      onClick={onClick}
+      className={cx(
+        "focus-ring -mb-px flex items-center gap-1.5 border-b-2 py-2 text-[13px] transition-colors",
+        active ? "border-ink font-medium text-ink" : "border-transparent text-muted hover:text-ink",
+      )}
+    >
+      {children}
+    </button>
   );
 }
