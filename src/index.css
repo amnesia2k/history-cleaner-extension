@@ -1,1 +1,130 @@
 @import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* Colour tokens: every component uses these, so light/dark stay in sync automatically. */
+:root {
+  color-scheme: light;
+  --canvas: #faf9f6;
+  --surface: #ffffff;
+  --sunken: #f1efea;
+  --line: #e7e4dd;
+  --line-strong: #d4cfc5;
+  --ink: #1d1c1a;
+  --muted: #69655d;
+  --faint: #9b968c;
+  --accent: #2f6f4e;
+  --accent-soft: #e5efe8;
+  --danger: #b3321f;
+  --danger-hover: #992818;
+  --danger-soft: #f7e6e2;
+  --mark: #f3e3a3;
+  --primary: #1d1c1a;
+  --primary-hover: #3a3833;
+  --on-primary: #faf9f6;
+}
+
+:root.dark {
+  color-scheme: dark;
+  --canvas: #181715;
+  --surface: #201f1c;
+  --sunken: #282723;
+  --line: #312f2b;
+  --line-strong: #44413b;
+  --ink: #ecebe6;
+  --muted: #a6a197;
+  --faint: #79746b;
+  --accent: #6dbb8c;
+  --accent-soft: #20352a;
+  --danger: #d9553f;
+  --danger-hover: #e56a55;
+  --danger-soft: #3b211c;
+  --mark: #5c4c16;
+  --primary: #ecebe6;
+  --primary-hover: #ffffff;
+  --on-primary: #181715;
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-accent: var(--accent);
+  --color-accent-soft: var(--accent-soft);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-soft: var(--danger-soft);
+  --color-mark: var(--mark);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+}
+
+@theme {
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --animate-fade-in: fade-in 120ms ease-out;
+  --animate-slide-up: slide-up 160ms cubic-bezier(0.2, 0.9, 0.3, 1);
+
+  @keyframes fade-in {
+    from { opacity: 0; }
+  }
+  @keyframes slide-up {
+    from { opacity: 0; transform: translateY(6px); }
+  }
+}
+
+html,
+body,
+#root {
+  width: 400px;
+  height: 580px;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  @apply bg-canvas font-sans text-ink antialiased;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+}
+
+::selection {
+  background: var(--accent-soft);
+}
+
+@utility focus-ring {
+  @apply outline-none focus-visible:ring-2 focus-visible:ring-accent/60 focus-visible:ring-offset-1 focus-visible:ring-offset-canvas;
+}
+
+@utility field {
+  @apply h-9 rounded-lg border border-line bg-surface px-3 text-[13px] text-ink outline-none transition-colors placeholder:text-faint hover:border-line-strong focus:border-accent focus:ring-2 focus:ring-accent/20;
+}
+
+@utility checkbox {
+  @apply size-4 shrink-0 cursor-pointer accent-(--accent);
+}
+
+@utility icon-btn {
+  @apply focus-ring inline-grid size-7 place-items-center rounded-md text-faint transition-colors hover:bg-sunken hover:text-ink disabled:pointer-events-none disabled:opacity-40;
+}
+
+@utility btn {
+  @apply focus-ring inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3 text-[13px] font-medium whitespace-nowrap transition-colors disabled:cursor-not-allowed disabled:opacity-40;
+}
+@utility btn-primary {
+  @apply bg-primary text-on-primary hover:bg-primary-hover;
+}
+@utility btn-danger {
+  @apply bg-danger text-white hover:bg-danger-hover;
+}
+@utility btn-secondary {
+  @apply border border-line bg-surface text-ink hover:border-line-strong hover:bg-sunken;
+}
