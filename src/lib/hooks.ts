@@ -55,3 +55,17 @@ export function useTheme(theme: Theme | undefined) {
     return () => mq.removeEventListener("change", onChange);
   }, [theme]);
 }
+
+/** Toast state plus a stable `notify` function; toasts hide after 3 seconds. */
+export function useToast() {
+  const [toast, setToast] = useState<{ id: number; message: string; tone: "success" | "warning" | "error" } | null>(null);
+  const notify = useCallback((message: string, tone: "success" | "warning" | "error" = "success") => {
+    setToast({ id: Date.now(), message, tone });
+  }, []);
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(null), 3000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+  return [toast, notify] as const;
+}

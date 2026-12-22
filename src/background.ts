@@ -1,7 +1,10 @@
+import { connectLiveReload } from "./lib/live-reload";
 import { prepare, ruleMatches } from "./lib/matching";
 import { sweepWithRules } from "./lib/history";
 import { getSettings, incrementStat } from "./lib/storage";
 import type { AutoCleanRule, Message, MessageResponse, Settings } from "./lib/types";
+
+if (import.meta.env.VITE_LIVE_RELOAD) connectLiveReload();
 
 let cached: Promise<Settings> | null = null;
 const settings = () => (cached ??= getSettings());
@@ -36,6 +39,10 @@ async function sweep(): Promise<number> {
   await incrementStat("autoCleaned", deleted);
   return deleted;
 }
+
+chrome.commands.onCommand.addListener((command) => {
+  if (command === "open-manager") chrome.runtime.openOptionsPage();
+});
 
 chrome.history.onVisited.addListener((item) => {
   handleVisit(item).catch((err) => console.error("Auto-clean failed", err));

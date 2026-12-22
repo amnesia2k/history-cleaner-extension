@@ -240,3 +240,136 @@ export function Toast({ toast }: { toast: ToastState | null }) {
     </div>
   );
 }
+
+export function SearchField({
+  value,
+  onChange,
+  placeholder,
+  autoFocus,
+  className,
+}: {
+  value: string;
+  onChange: (value: string) => void;
+  placeholder: string;
+  autoFocus?: boolean;
+  className?: string;
+}) {
+  return (
+    <div className={cx("relative", className)}>
+      <Icon name="search" className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-faint" />
+      <input
+        autoFocus={autoFocus}
+        type="text"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        onKeyDown={(e) => e.key === "Escape" && value && (e.preventDefault(), onChange(""))}
+        placeholder={placeholder}
+        aria-label={placeholder}
+        spellCheck={false}
+        className="field w-full pr-8 pl-9"
+      />
+      {value && (
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          aria-label="Clear search"
+          className="icon-btn absolute top-1/2 right-1 -translate-y-1/2"
+        >
+          <Icon name="x" className="size-3.5" />
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Row of filter pills, e.g. All / Duplicates / Empty folders. */
+export function Pills<T extends string>({
+  value,
+  options,
+  onChange,
+}: {
+  value: T;
+  options: { value: T; label: string; count?: number }[];
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-1.5" role="radiogroup">
+      {options.map((o) => (
+        <button
+          key={o.value}
+          type="button"
+          role="radio"
+          aria-checked={value === o.value}
+          onClick={() => onChange(o.value)}
+          className={cx(
+            "focus-ring inline-flex h-7 items-center gap-1.5 rounded-md border px-2.5 text-xs transition-colors",
+            value === o.value
+              ? "border-ink bg-ink text-canvas"
+              : "border-line bg-surface text-muted hover:border-line-strong hover:text-ink",
+          )}
+        >
+          {o.label}
+          {o.count !== undefined && <span className="tabular-nums opacity-70">{o.count.toLocaleString()}</span>}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+export function EmptyState({ title, body }: { title: string; body?: ReactNode }) {
+  return (
+    <div className="px-8 py-14 text-center">
+      <p className="text-[13px] font-medium">{title}</p>
+      {body && <p className="mx-auto mt-1 max-w-sm text-xs leading-relaxed text-muted">{body}</p>}
+    </div>
+  );
+}
+
+/** Header row with a tri-state "select all" checkbox. */
+export function SelectAllBar({
+  total,
+  selected,
+  onToggleAll,
+  label,
+  children,
+}: {
+  total: number;
+  selected: number;
+  onToggleAll: () => void;
+  label: string;
+  children?: ReactNode;
+}) {
+  const all = total > 0 && selected === total;
+  return (
+    <div className="flex items-center gap-3 border-y border-line px-4 py-1.5 text-xs">
+      <label className="flex cursor-pointer items-center gap-2 text-muted hover:text-ink">
+        <input
+          type="checkbox"
+          className="checkbox"
+          checked={all}
+          ref={(el) => {
+            if (el) el.indeterminate = selected > 0 && !all;
+          }}
+          onChange={onToggleAll}
+          disabled={total === 0}
+        />
+        Select all
+      </label>
+      <span className="ml-auto text-faint tabular-nums">{label}</span>
+      {children}
+    </div>
+  );
+}
+
+/** Sticky footer showing the selection count and bulk actions. */
+export function ActionBar({ selected, total, children }: { selected: number; total: number; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-2 border-t border-line bg-surface px-4 py-2.5">
+      <p className="min-w-0 flex-1 text-xs text-muted">
+        <span className="font-medium text-ink tabular-nums">{selected.toLocaleString()}</span> of{" "}
+        {total.toLocaleString()} selected
+      </p>
+      {children}
+    </div>
+  );
+}

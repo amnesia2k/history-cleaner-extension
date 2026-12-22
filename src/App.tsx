@@ -1,47 +1,29 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { Icon, Logo } from "./components/Icon";
-import { Toast, type Tone, type ToastState } from "./components/ui";
+import { ThemeToggle } from "./components/ThemeToggle";
+import { Toast } from "./components/ui";
 import { cx } from "./lib/cx";
-import { useSettings, useTheme } from "./lib/hooks";
-import type { SavedSearch, Theme } from "./lib/types";
+import { useSettings, useTheme, useToast } from "./lib/hooks";
+import type { SavedSearch } from "./lib/types";
 import { AutoCleanView } from "./views/AutoCleanView";
 import { CleanView } from "./views/CleanView";
 import { DevicesView } from "./views/DevicesView";
 
 type Tab = "clean" | "auto" | "devices";
 
-const THEMES: { value: Theme; label: string; icon: "monitor" | "sun" | "moon" }[] = [
-  { value: "system", label: "System theme", icon: "monitor" },
-  { value: "light", label: "Light theme", icon: "sun" },
-  { value: "dark", label: "Dark theme", icon: "moon" },
-];
-
 export default function App() {
   const [settings, update] = useSettings();
   const [tab, setTab] = useState<Tab>("clean");
-  const [toast, setToast] = useState<ToastState | null>(null);
+  const [toast, notify] = useToast();
   // Changing the key remounts the search tab with a pre-filled query.
   const [search, setSearch] = useState<{ key: number; value?: SavedSearch }>({ key: 0 });
   useTheme(settings?.theme);
-
-  const notify = useCallback((message: string, tone: Tone = "success") => {
-    setToast({ id: Date.now(), message, tone });
-  }, []);
-
-  useEffect(() => {
-    if (!toast) return;
-    const timer = setTimeout(() => setToast(null), 3000);
-    return () => clearTimeout(timer);
-  }, [toast]);
 
   const findInHistory = useCallback((host: string) => {
     setSearch((prev) => ({ key: prev.key + 1, value: { query: host, mode: "domain" } }));
     setTab("clean");
   }, []);
 
-  const themeIndex = THEMES.findIndex((t) => t.value === (settings?.theme ?? "system"));
-  const theme = THEMES[themeIndex];
-  const nextTheme = THEMES[(themeIndex + 1) % THEMES.length];
   const activeRules = settings?.autoCleanEnabled ? settings.rules.filter((r) => r.enabled).length : 0;
 
   return (
@@ -52,13 +34,17 @@ export default function App() {
           <h1 className="flex-1 text-sm font-semibold">History Cleaner</h1>
           <button
             type="button"
-            onClick={() => update({ theme: nextTheme.value })}
-            aria-label={`${theme.label}. Switch to ${nextTheme.label.toLowerCase()}`}
-            title={theme.label}
-            className="icon-btn -mr-1.5"
+            onClick={() => {
+              chrome.runtime.openOptionsPage();
+              window.close();
+            }}
+            aria-label="Open the full manager"
+            title="Open the full manager (Alt+Shift+M)"
+            className="icon-btn"
           >
-            <Icon name={theme.icon} className="size-4" />
+            <Icon name="layout" className="size-4" />
           </button>
+          <ThemeToggle theme={settings?.theme} onChange={(theme) => update({ theme })} className="icon-btn -mr-1.5" />
         </div>
         <nav className="flex gap-5" role="tablist" aria-label="Sections">
           <TabButton active={tab === "clean"} onClick={() => setTab("clean")} id="clean">

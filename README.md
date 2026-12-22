@@ -6,38 +6,31 @@ A fast, private Chrome extension to **find and delete browsing history by keywor
 
 ## ✨ Features
 
-**Find & delete**
-- Live search across titles and URLs as you type, with matches highlighted
-- Match by **website** (includes subdomains), **URL**, **title**, or both
-- Search several keywords at once: `reddit, twitter`
-- Time filter: last hour / 24 hours / 7 days / 4 weeks / all time
-- Review results with favicon, last visit and visit count, and untick anything you want to keep
-- Confirmation dialog, progress bar for large deletions, and an accurate result count
+The **popup** handles the quick jobs: find and delete history, auto-clean rules, and the tabs open on your other devices. The **manager** is a full page (popup's sidebar button, right-click the icon → Options, or **Alt+Shift+M**) that covers everything else:
 
-**Auto-clean**
-- Rules by website or "URL contains"; matching visits are removed as soon as they happen
-- Toggle each rule, or pause auto-clean entirely
-- "Clean existing history now" applies your rules to past history
-- One click to add the site you're on
+| Section | What you can do |
+| --- | --- |
+| **Overview** | Counts for every section, with anything worth cleaning flagged |
+| **History** | Live search by keyword or website, time filters, review and delete |
+| **Auto-clean** | Sites and URL patterns removed from history as soon as you visit |
+| **Recently closed** | Reopen closed tabs and whole windows |
+| **Bookmarks** | Search, find duplicates, remove empty folders, bulk move/delete, sort a folder, export to HTML |
+| **Tabs** | All windows and tabs, close duplicates, sleep background tabs, group by site, pin/mute/close, saved sessions |
+| **Reading list** | Unread/read filters, add the current page, mark read, clear read items |
+| **Downloads** | Filter large, old, deleted or failed downloads; open, show in folder, remove from list, delete files |
+| **Clear data** | Cache, cookies, site storage, history, form data, passwords… by time range, for all or specific sites |
+| **Cookies** | Cookies grouped by site, a "keep" list, and "delete all except kept" |
+| **Extensions** | Turn extensions on/off in bulk, see their permissions, open options, uninstall |
+| **Devices** | Tabs open on your phone and other signed-in computers |
 
-**Devices** *(optional)*
-- See tabs open on your phone and other signed-in computers
-- Find those sites in history or add them to auto-clean in one click
-
-**Shortcuts**
-- "Current site" quick search, most-visited sites, saved searches
-- Keyboard shortcut **Alt+Shift+H** to open the popup
-
-**Polish**
-- Light / dark / system theme
-- Keyboard accessible
-- 100% local: no network requests, analytics or tracking. See [PRIVACY.md](PRIVACY.md).
+Light/dark/system theme, keyboard accessible, and nothing ever leaves your browser.
 
 ## 🧪 Development
 
 ```bash
 bun install
 bun run dev        # popup in a normal browser tab, with mock history data
+bun run watch      # rebuild on save and auto-reload the extension in Chrome
 bun run build      # production build → dist/
 bun run lint
 ```
@@ -60,8 +53,8 @@ The version comes from `package.json`. The manifest is generated from [manifest.
 ```
 src/
   App.tsx              popup shell: header, tabs, theme, toasts
-  views/CleanView      search, filter, select and delete
-  views/AutoCleanView  auto-clean rules and stats
+  ManagerApp.tsx       full-page manager: sidebar + sections
+  views/               one file per section (CleanView = history)
   background.ts        service worker that applies auto-clean rules on each visit
   lib/                 matching, history, storage, hooks, dev mock
 scripts/               icon rendering and release zipping
@@ -70,13 +63,7 @@ store/                 store artwork and listing copy
 
 ## 🔐 Permissions
 
-| Permission | Used for |
-| --- | --- |
-| `history` | Search and delete history entries |
-| `storage` | Save rules, saved searches and theme |
-| `favicon` | Show site icons from Chrome's local cache |
-| `activeTab` | "Current site" shortcuts, only when you open the popup |
-| `sessions`, `tabs` *(optional)* | Devices tab: tabs open on your other signed-in devices. Requested only when you click "Allow access" |
+This is a personal build, so every permission is granted at install: `history`, `bookmarks`, `tabs`, `tabGroups`, `sessions`, `readingList`, `downloads`, `downloads.open`, `browsingData`, `cookies`, `management`, `storage`, `favicon`, and access to all sites (needed to read and delete cookies). Chrome will show a long warning when you load it. That's expected.
 
 ## ⚠️ Note
 

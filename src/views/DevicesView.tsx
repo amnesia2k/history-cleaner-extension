@@ -2,15 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Icon } from "../components/Icon";
 import { Favicon, type Tone } from "../components/ui";
 import { cx } from "../lib/cx";
-import {
-  getDevices,
-  hasDeviceAccess,
-  onDevicesChanged,
-  requestDeviceAccess,
-  revokeDeviceAccess,
-  type RemoteDevice,
-  type RemoteTab,
-} from "../lib/devices";
+import { getDevices, onDevicesChanged, type RemoteDevice, type RemoteTab } from "../lib/devices";
 import { displayUrl, fullDate, plural, timeAgo } from "../lib/format";
 import { hostnameOf } from "../lib/matching";
 import { buildRule } from "../lib/rules";
@@ -25,13 +17,11 @@ interface Props {
 
 type State =
   | { status: "checking" }
-  | { status: "no-access" }
   | { status: "ready"; devices: RemoteDevice[]; loadedAt: number }
   | { status: "error"; message: string };
 
 async function readState(): Promise<State> {
   try {
-    if (!(await hasDeviceAccess())) return { status: "no-access" };
     return { status: "ready", devices: await getDevices(), loadedAt: Date.now() };
   } catch (err) {
     return { status: "error", message: err instanceof Error ? err.message : String(err) };
@@ -58,17 +48,6 @@ export function DevicesView({ settings, update, notify, onFindInHistory }: Props
     return onDevicesChanged(() => load());
   }, [ready, load]);
 
-  const allow = async () => {
-    if (await requestDeviceAccess()) load();
-    else notify("Access wasn't granted", "warning");
-  };
-
-  const revoke = async () => {
-    await revokeDeviceAccess();
-    setState({ status: "no-access" });
-    notify("Device access turned off");
-  };
-
   const neverKeep = (tab: RemoteTab) => {
     const result = buildRule(settings.rules, hostnameOf(tab.url), "domain");
     if ("error" in result) {
@@ -88,26 +67,6 @@ export function DevicesView({ settings, update, notify, onFindInHistory }: Props
     });
 
   if (state.status === "checking") return null;
-
-  if (state.status === "no-access") {
-    return (
-      <div className="flex h-full flex-col px-6 pt-10 text-center">
-        <Icon name="monitor" className="mx-auto size-6 text-faint" />
-        <p className="mt-3 text-[13px] font-medium">See what's open on your other devices</p>
-        <p className="mx-auto mt-1.5 max-w-72 text-xs leading-relaxed text-muted">
-          View tabs open on your phone and other computers signed in to Chrome, then find those sites in your
-          history or add them to auto-clean.
-        </p>
-        <button type="button" onClick={allow} className="btn btn-primary mx-auto mt-5">
-          Allow access
-        </button>
-        <p className="mx-auto mt-auto mb-4 max-w-72 text-[11px] leading-relaxed text-faint">
-          Chrome will ask you to confirm. This uses tab data Chrome already syncs to your account. Nothing leaves your
-          browser, and you can turn it off at any time.
-        </p>
-      </div>
-    );
-  }
 
   if (state.status === "error") {
     return (
@@ -174,9 +133,6 @@ export function DevicesView({ settings, update, notify, onFindInHistory }: Props
         <span className="flex-1">Tabs as of the last sync from each device.</span>
         <button type="button" onClick={load} className="focus-ring rounded hover:text-ink">
           Refresh
-        </button>
-        <button type="button" onClick={revoke} className="focus-ring rounded hover:text-ink">
-          Turn off
         </button>
       </div>
     </div>

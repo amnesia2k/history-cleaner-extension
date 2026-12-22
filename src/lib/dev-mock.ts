@@ -109,7 +109,35 @@ const mock = {
         },
       ];
     },
+    async getRecentlyClosed() {
+      return [];
+    },
+    MAX_SESSION_RESULTS: 25,
     onChanged: { addListener() {}, removeListener() {} },
+  },
+  bookmarks: {
+    async getTree() {
+      const bm = (id: string, title: string, url: string) => ({ id, title, url, dateAdded: now - Number(id) * 86400000 });
+      return [
+        {
+          id: "0",
+          title: "",
+          children: [
+            {
+              id: "1",
+              title: "Bookmarks bar",
+              children: [
+                bm("10", "GitHub", "https://github.com/"),
+                bm("11", "GitHub", "https://github.com"),
+                { id: "12", title: "Work", children: [bm("13", "Docs", "https://docs.google.com/")] },
+                { id: "14", title: "Old stuff", children: [] },
+              ],
+            },
+            { id: "2", title: "Other bookmarks", children: [bm("20", "Hacker News", "https://news.ycombinator.com/")] },
+          ],
+        },
+      ];
+    },
   },
   runtime: {
     id: "dev",
@@ -120,4 +148,14 @@ const mock = {
   },
 };
 
-Object.assign(globalThis, { chrome: mock });
+/** Any API not mocked above resolves to an empty list and ignores listeners. */
+function stub(): unknown {
+  return new Proxy(() => Promise.resolve([]), {
+    get: (_t, prop) => (prop === "then" ? undefined : prop === "addListener" || prop === "removeListener" ? () => {} : stub()),
+  });
+}
+const withStubs = <T extends object>(obj: T): T =>
+  new Proxy(obj, { get: (t, p) => (p in t ? withStubs2(Reflect.get(t, p)) : stub()) });
+const withStubs2 = (v: unknown) => (v && typeof v === "object" && !Array.isArray(v) ? withStubs(v) : v);
+
+Object.assign(globalThis, { chrome: withStubs(mock) });

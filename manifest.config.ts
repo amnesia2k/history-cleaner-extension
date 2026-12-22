@@ -7,11 +7,26 @@ export default {
   short_name: "History Cleaner",
   version: pkg.version,
   description:
-    "Find and delete browsing history by keyword or website, and auto-clean sites you never want saved. Private: runs locally.",
-  minimum_chrome_version: "110",
-  permissions: ["history", "storage", "favicon", "activeTab"],
-  // Requested only when the user opens the Devices tab.
-  optional_permissions: ["sessions", "tabs"],
+    "Manage and clean your browser: history, bookmarks, tabs, downloads, cookies, site data, extensions and more. Runs locally.",
+  minimum_chrome_version: "120",
+  // Personal build: every permission is granted at install.
+  permissions: [
+    "history",
+    "storage",
+    "favicon",
+    "tabs",
+    "tabGroups",
+    "bookmarks",
+    "downloads",
+    "downloads.open",
+    "browsingData",
+    "cookies",
+    "management",
+    "readingList",
+    "sessions",
+  ],
+  host_permissions: ["<all_urls>"],
+  options_page: "manager.html",
   background: {
     service_worker: "background.js",
     type: "module",
@@ -35,6 +50,10 @@ export default {
     _execute_action: {
       suggested_key: { default: "Alt+Shift+H" },
       description: "Open History Cleaner",
+    },
+    "open-manager": {
+      suggested_key: { default: "Alt+Shift+M" },
+      description: "Open the full manager",
     },
   },
 };

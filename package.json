@@ -10,6 +10,7 @@
     "lint": "eslint .",
     "preview": "vite preview",
     "icons": "bun scripts/icons.ts",
+    "watch": "bun scripts/watch.ts",
     "package": "bun run build && bun scripts/zip.ts"
   },
   "dependencies": {
