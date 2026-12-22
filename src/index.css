@@ -78,11 +78,21 @@
   }
 }
 
-html,
-body,
-#root {
+html.popup,
+html.popup body,
+html.popup #root {
   width: 400px;
   height: 580px;
+}
+
+html.manager,
+html.manager body,
+html.manager #root {
+  height: 100%;
+}
+
+html,
+body {
   margin: 0;
   overflow: hidden;
 }

@@ -1,9 +1,4 @@
-/**
- * Synced devices and their open tabs (chrome.sessions). These permissions are optional and
- * only requested when the user opens the Devices tab, so the install prompt stays minimal.
- */
-const PERMISSIONS: chrome.permissions.Permissions = { permissions: ["sessions", "tabs"] };
-
+/** Synced devices and the tabs open on them (chrome.sessions). */
 export interface RemoteTab {
   key: string;
   url: string;
@@ -15,19 +10,6 @@ export interface RemoteDevice {
   name: string;
   lastSynced: number; // ms
   tabs: RemoteTab[];
-}
-
-export function hasDeviceAccess(): Promise<boolean> {
-  return chrome.permissions.contains(PERMISSIONS);
-}
-
-/** Must be called from a click handler (Chrome requires a user gesture). */
-export function requestDeviceAccess(): Promise<boolean> {
-  return chrome.permissions.request(PERMISSIONS);
-}
-
-export function revokeDeviceAccess(): Promise<boolean> {
-  return chrome.permissions.remove(PERMISSIONS);
 }
 
 export async function getDevices(): Promise<RemoteDevice[]> {

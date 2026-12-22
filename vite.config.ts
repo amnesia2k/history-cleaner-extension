@@ -27,6 +27,7 @@ export default defineConfig({
     rollupOptions: {
       input: {
         popup: "index.html",
+        manager: "manager.html",
         background: "src/background.ts",
       },
       output: {
